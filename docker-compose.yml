@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:15
+    container_name: sef_postgres
+    environment:
+      POSTGRES_USER: sef_user
+      POSTGRES_PASSWORD: sef_password
+      POSTGRES_DB: sef_db
+    ports:
+      - "5435:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:

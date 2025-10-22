@@ -1,0 +1,177 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  senha     String
+  nome      String
+  tipo      UserTipo @default(CLIENTE)
+  clienteId String?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  cliente Cliente? @relation(fields: [clienteId], references: [id])
+  
+  @@map("users")
+}
+
+model Cliente {
+  id                String   @id @default(uuid())
+  razaoSocial       String
+  nomeFantasia      String?
+  cnpj              String   @unique
+  inscricaoEstadual String?
+  
+  representanteLegal Json
+  contatos          Json
+  endereco          Json?
+  documentos        String[]
+  
+  status    ClienteStatus @default(PENDENTE)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  
+  contratos Contrato[]
+  users     User[]
+  
+  @@map("clientes")
+}
+
+model EnderecoFiscal {
+  id               String   @id @default(uuid())
+  logradouro       String
+  numero           String
+  complemento      String?
+  bairro           String
+  cidade           String
+  uf               String
+  cep              String
+  capacidadeMaxima Int
+  capacidadeAtual  Int      @default(0)
+  valorMensal      Decimal
+  
+  coordenadas Json?
+  fotos       String[]
+  documentos  String[]
+  
+  status    EnderecoStatus @default(DISPONIVEL)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  
+  contratos Contrato[]
+  
+  @@map("enderecos_fiscais")
+}
+
+model Contrato {
+  id              String   @id @default(uuid())
+  numeroContrato  String   @unique
+  dataInicio      DateTime
+  dataFim         DateTime
+  valorMensal     Decimal
+  plano           PlanoContrato
+  observacoes     String?
+  
+  renovacaoAutomatica Boolean @default(false)
+  assinaturaDigital   Json?
+  
+  status    ContratoStatus @default(RASCUNHO)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  
+  clienteId  String
+  enderecoId String
+  
+  cliente  Cliente        @relation(fields: [clienteId], references: [id])
+  endereco EnderecoFiscal @relation(fields: [enderecoId], references: [id])
+  
+  correspondencias Correspondencia[]
+  faturas         Fatura[]
+  
+  @@map("contratos")
+}
+
+model Correspondencia {
+  id          String   @id @default(uuid())
+  remetente   String
+  destinatario String
+  tipoDocumento String?
+  observacoes String?
+  
+  fotos       String[]
+  digitalizada Boolean @default(false)
+  retirada    Boolean @default(false)
+  
+  dataRecebimento DateTime @default(now())
+  dataRetirada    DateTime?
+  
+  contratoId String
+  contrato   Contrato @relation(fields: [contratoId], references: [id])
+  
+  @@map("correspondencias")
+}
+
+model Fatura {
+  id          String   @id @default(uuid())
+  numero      String   @unique
+  valor       Decimal
+  vencimento  DateTime
+  descricao   String?
+  
+  status      FaturaStatus @default(PENDENTE)
+  dataPagamento DateTime?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  contratoId String
+  contrato   Contrato @relation(fields: [contratoId], references: [id])
+  
+  @@map("faturas")
+}
+
+enum ClienteStatus {
+  ATIVO
+  INATIVO
+  PENDENTE
+}
+
+enum EnderecoStatus {
+  DISPONIVEL
+  EM_USO
+  MANUTENCAO
+}
+
+enum ContratoStatus {
+  RASCUNHO
+  ATIVO
+  CANCELADO
+  VENCIDO
+}
+
+enum PlanoContrato {
+  MENSAL
+  TRIMESTRAL
+  SEMESTRAL
+  ANUAL
+}
+
+enum FaturaStatus {
+  PENDENTE
+  PAGA
+  VENCIDA
+  CANCELADA
+}
+
+enum UserTipo {
+  ADMIN
+  CLIENTE
+}
